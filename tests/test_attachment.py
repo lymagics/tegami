@@ -1,6 +1,7 @@
 from email.message import EmailMessage
 
-from hamcrest import assert_that, calling, equal_to, raises
+import pytest
+from hamcrest import assert_that, calling, equal_to, is_in, raises
 
 from tegami.attachment import Attachment, Bytes
 
@@ -52,4 +53,23 @@ def test_rejects_malformed_content_type_using_plain_exception():
         ),
         raises(Exception, "Invalid content type"),
         "Attachment must reject a malformed content type using a plain exception",
+    )
+
+
+# TODO: Bug: Attachment encodes an attached email as base64,
+# see https://github.com/lymagics/tegami/pull/79
+@pytest.mark.skip(
+    reason="Bug: Attachment encodes an attached email as base64, "
+    "see https://github.com/lymagics/tegami/pull/79"
+)
+def test_keeps_attached_email_in_identity_encoding():
+    message = EmailMessage()
+    Attachment("forwarded.eml", Bytes(b"Subject: odd\r\n\r\n\xc3\xa9t\xc3\xa9")).write(
+        message
+    )
+    assert_that(
+        next(message.iter_attachments())["Content-Transfer-Encoding"],
+        is_in(["7bit", "8bit", "binary"]),
+        "Attachment must not encode a message/rfc822 part as base64, "
+        "RFC 2046 allows only 7bit, 8bit or binary",
     )
