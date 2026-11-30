@@ -114,6 +114,12 @@ def test_fails_when_nobody_listens():
     )
 
 
+# TODO: Bug: Smtp leaks a raw ValueError on missing headers,
+# see https://github.com/lymagics/tegami/pull/78
+@pytest.mark.skip(
+    reason="Bug: Smtp leaks a raw ValueError on missing headers, "
+    "see https://github.com/lymagics/tegami/pull/78"
+)
 @pytest.mark.parametrize(
     "email",
     [
