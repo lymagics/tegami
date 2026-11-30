@@ -1,5 +1,6 @@
 import asyncio
 
+import pytest
 from hamcrest import (
     assert_that,
     calling,
@@ -111,3 +112,23 @@ def test_fails_when_nobody_listens():
         raises(Exception, "Can't deliver email"),
         "Smtp must fail with a clear message when the server is unreachable",
     )
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        Email(To(Address("unsigned@smtp.example")), Text("who wrote me?")),
+        Email(From(Address("lonely@smtp.example")), Text("nobody to read me")),
+    ],
+)
+def test_fails_with_clear_message_when_headers_are_missing(email: Email):
+    port = Port().number()
+    with Server(Inbox(), port, "", ""):
+        assert_that(
+            calling(asyncio.run).with_args(
+                Smtp("127.0.0.1", port, Anonymous()).deliver(email.mime())
+            ),
+            raises(Exception, "Can't deliver email"),
+            "Smtp must wrap the error with a clear message "
+            "when From or every recipient is missing",
+        )
