@@ -1,9 +1,11 @@
 from email.message import EmailMessage
 
-from hamcrest import assert_that, contains_exactly, has_length
+from hamcrest import assert_that, contains_exactly, empty, has_length
 
 from tegami.attachment import Attachment, Bytes
 from tegami.content import Html, Multipart, Text
+from tegami.email import Email
+from tegami.headers import Subject
 from tegami.sendgrid import Contents
 
 
@@ -28,4 +30,12 @@ def test_skips_text_attachments():
         Contents(message).json(),
         has_length(1),
         "Contents must not treat a text attachment as body",
+    )
+
+
+def test_lists_nothing_for_email_without_body():
+    assert_that(
+        Contents(Email(Subject("Ping — subject only")).mime()).json(),
+        empty(),
+        "Contents must list no body parts when the email has no body",
     )
