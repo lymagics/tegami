@@ -1,6 +1,7 @@
 import mimetypes
 import re
 from abc import ABC, abstractmethod
+from email import message_from_bytes
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -84,7 +85,12 @@ class Attachment(Part):
         self.kind = kind
 
     def write(self, message: EmailMessage) -> None:
-        maintype, subtype = self.kind.value().split("/", 1)
+        kind = self.kind.value()
+        if kind.lower() == "message/rfc822":
+            email = message_from_bytes(self.blob.bytes(), policy=message.policy)
+            message.add_attachment(email, filename=self.name)
+            return
+        maintype, subtype = kind.split("/", 1)
         message.add_attachment(
             self.blob.bytes(),
             maintype=maintype,
