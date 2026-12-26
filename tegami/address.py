@@ -30,7 +30,10 @@ class Valid(Mailbox):
         self.origin = origin
 
     def value(self) -> str:
-        text = self.origin.value()
+        try:
+            text = self.origin.value()
+        except UnicodeEncodeError as error:
+            raise Exception(f"Invalid email address: {error.object}") from error
         _, spec = parseaddr(text)
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", spec):
             raise Exception(f"Invalid email address: {text}")
