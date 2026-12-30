@@ -34,7 +34,7 @@ class Smtp(Transport):
         self.port = port
         self.credentials = credentials
 
-    async def deliver(self, message: EmailMessage) -> Receipt:
+    async def _receipt(self, message: EmailMessage) -> Receipt:
         envelope = Envelope(message)
         try:
             async with aiosmtplib.SMTP(
@@ -44,17 +44,26 @@ class Smtp(Transport):
                 start_tls=self.port == 587,
             ) as client:
                 await self.credentials.authenticate(client)
-                refused, response = await client.send_message(
-                    envelope.content(),
-                    recipients=envelope.recipients(),
-                )
+                content = envelope.content()
+                recipients = envelope.recipients()
+                try:
+                    refused, response = await client.send_message(
+                        content, recipients=recipients
+                    )
+                except ValueError as e:
+                    raise self._delivery_error(message) from e
         except aiosmtplib.SMTPException as e:
-            raise Exception(
-                f"Can't deliver email {message['Message-ID']} "
-                f"through {self.host}:{self.port}"
-            ) from e
+            raise self._delivery_error(message) from e
         return Confirmation(
             str(message["Message-ID"]),
-            tuple(r for r in envelope.recipients() if r not in refused),
+            tuple(r for r in recipients if r not in refused),
             {"response": response},
+        )
+
+    deliver = _receipt
+
+    def _delivery_error(self, message: EmailMessage) -> Exception:
+        return Exception(
+            f"Can't deliver email {message['Message-ID']} "
+            f"through {self.host}:{self.port}"
         )
