@@ -1,6 +1,5 @@
 from email.message import EmailMessage
 
-import pytest
 from hamcrest import assert_that, contains_exactly, empty, has_length
 
 from tegami.attachment import Attachment, Bytes
@@ -34,12 +33,6 @@ def test_skips_text_attachments():
     )
 
 
-# TODO: Bug: Contents crashes on an email without a body,
-# see https://github.com/lymagics/tegami/pull/81
-@pytest.mark.skip(
-    reason="Bug: Contents crashes on an email without a body, "
-    "see https://github.com/lymagics/tegami/pull/81"
-)
 def test_lists_nothing_for_email_without_body():
     assert_that(
         Contents(Email(Subject("Ping — subject only")).mime()).json(),
