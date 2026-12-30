@@ -53,7 +53,9 @@ class Contents:
         return [
             {"type": part.get_content_type(), "value": part.get_content()}
             for part in self.message.walk()
-            if part.get_content_maintype() == "text" and not part.is_attachment()
+            if part.get_content_maintype() == "text"
+            and not part.is_attachment()
+            and part.get_payload() is not None
         ]
 
 
